@@ -7,31 +7,73 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ION no Computador</title>
 <style>
-body { font-family: sans-serif; text-align: center; padding: 40px 20px }
-button { font-size: 20px; padding: 16px 24px; border: 0; border-radius: 10px; background: #1565c0; color: #fff }
+* { box-sizing: border-box; margin: 0 }
+body { min-height: 100vh; font-family: system-ui, Roboto, sans-serif; text-align: center; color: #111827; background: linear-gradient(160deg, #0b1f4d, #1565c0 60%, #29a3e0); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px 16px; gap: 14px }
+main { width: 100%; max-width: 380px; background: #fff; border-radius: 24px; padding: 28px 22px; box-shadow: 0 18px 50px rgba(0,0,0,.35) }
+.marca { font-size: 13px; font-weight: 700; letter-spacing: .12em; color: #1565c0; text-transform: uppercase }
+.icone { width: 96px; height: 96px; margin: 20px auto; border-radius: 50%; background: #e8f1fd; color: #1565c0; display: flex; align-items: center; justify-content: center; position: relative }
+.icone svg { width: 52px; height: 52px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.abrindo .icone::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 4px solid transparent; border-top-color: #1565c0; animation: gira 1s linear infinite }
+@keyframes gira { to { transform: rotate(360deg) } }
+.ok .icone { background: #e7f6ea; color: #1b8a3a }
+.erro .icone, .chrome .icone { background: #fff3e0; color: #c25e00 }
+.icone .s2, .icone .s3, .ok .icone .s1, .erro .icone .s1, .chrome .icone .s1 { display: none }
+.ok .icone .s2, .erro .icone .s3, .chrome .icone .s3 { display: block }
+h1 { font-size: 21px; line-height: 1.35; min-height: 57px }
+button, a { display: block; width: 100%; margin-top: 18px; padding: 17px; border: 0; border-radius: 14px; font: 700 18px system-ui, sans-serif; background: #1565c0; color: #fff; text-decoration: none }
+button:active, a:active { background: #0d47a1 }
+[hidden] { display: none }
+ul { list-style: none; padding: 16px 0 0; margin-top: 22px; border-top: 1px solid #e5e7eb; text-align: left; font-size: 14px; color: #4b5563 }
+li { display: flex; gap: 10px; padding: 5px 0 }
+li::before { content: '✓'; color: #1b8a3a; font-weight: 700 }
 </style>
-<h2 id="t">Abrindo o ION…</h2>
-<p><button id="ir" hidden>Abrir de novo</button></p>
-<p>O celular precisa estar no mesmo Wi-Fi do computador, com o programa aberto.</p>
+<main id="cartao" class="abrindo">
+  <p class="marca">ION no Computador</p>
+  <div class="icone">
+    <svg class="s1" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+    <svg class="s2" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg>
+    <svg class="s3" viewBox="0 0 24 24"><path d="M12 7v7M12 18h.01"/></svg>
+  </div>
+  <h1 id="t">Abrindo o ION…</h1>
+  <button id="ir" hidden>Abrir de novo</button>
+  <a id="chrome" hidden>Abrir no Chrome</a>
+  <ul>
+    <li>Celular e computador no mesmo Wi-Fi</li>
+    <li>Programa aberto no computador</li>
+    <li>Se o celular perguntar, toque em Permitir</li>
+  </ul>
+</main>
 <script>
 // O código vem depois do #: não é enviado ao GitHub. Só fala com endereço da rede de casa, sem sair desta página.
 var h = location.hash || history.state || '';
 var m = /^#(10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}):([1-9]\d{0,4})\/([0-9a-f]{32})$/.exec(h);
 var t = document.getElementById('t'), ir = document.getElementById('ir');
+var cartao = document.getElementById('cartao');
 function abrir() {
   t.textContent = 'Abrindo o ION…';
+  cartao.className = 'abrindo';
   // targetAddressSpace: o navegador pergunta ao dono do celular se esta página pode falar com o computador.
   fetch('http://' + m[1] + ':' + m[2] + '/abrir?t=' + m[3], { method: 'POST', targetAddressSpace: 'local' })
-    .then(function (r) { return r.status === 403 ? 'Este link não vale mais. Leia o QR do computador de novo.' : r.text(); })
+    .then(function (r) { cartao.className = r.status === 200 ? 'ok' : 'erro'; return r.status === 403 ? 'Este link não vale mais. Leia o QR do computador de novo.' : r.text(); })
     .then(function (x) { t.textContent = x; })
-    .catch(function () { t.textContent = 'Não alcancei o computador. Toque em Permitir quando o celular perguntar, use o Chrome atualizado e confira o Wi-Fi.'; });
+    .catch(function () { cartao.className = 'erro'; t.textContent = 'Não alcancei o computador. Toque em Permitir quando o celular perguntar, use o Chrome atualizado e confira o Wi-Fi.'; });
 }
 if (m && m[1].split('.').every(function (n) { return n <= 255 && String(+n) === n; }) && m[2] <= 65535) {
   history.replaceState(h, '', location.pathname);
-  ir.hidden = false;
-  ir.onclick = abrir;
-  abrir();
+  // Navegador de fabricante ou de dentro de outro app não sabe pedir a permissão da rede: manda para o Chrome.
+  if (/MiuiBrowser|XiaoMi|SamsungBrowser|; wv\)|FBAN|FB_IAV|Instagram|OPR\/|EdgA|Firefox\//.test(navigator.userAgent)) {
+    var c = document.getElementById('chrome');
+    c.href = 'intent://xdeomix-star.github.io/ion-abrir/' + h + '#Intent;scheme=https;package=com.android.chrome;end';
+    c.hidden = false;
+    cartao.className = 'chrome';
+    t.textContent = 'Toque em Abrir no Chrome.';
+  } else {
+    ir.hidden = false;
+    ir.onclick = abrir;
+    abrir();
+  }
 } else {
+  cartao.className = 'erro';
   t.textContent = 'Este link não vale. Copie de novo no programa do computador.';
 }
 </script>
