@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ION no Computador</title>
+<style>
+body { font-family: sans-serif; text-align: center; padding: 40px 20px }
+a { display: inline-block; font-size: 20px; padding: 16px 24px; border-radius: 10px; background: #1565c0; color: #fff; text-decoration: none }
+a[hidden] { display: none }
+</style>
+<h2 id="t">Abrindo o ION…</h2>
+<p><a id="ir" hidden>Abrir o ION</a></p>
+<p>O celular precisa estar no mesmo Wi-Fi do computador, com o programa aberto.</p>
+<script>
+// Tudo depois do # fica só no celular: não é enviado ao GitHub. Só leva para endereço da rede de casa.
+var m = /^#(10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}):([1-9]\d{0,4})\/([0-9a-f]{32})$/.exec(location.hash);
+var t = document.getElementById('t'), ir = document.getElementById('ir');
+if (m && m[1].split('.').every(function (n) { return n <= 255 && String(+n) === n; }) && m[2] <= 65535) {
+  ir.href = 'http://' + m[1] + ':' + m[2] + '/abrir?t=' + m[3];
+  ir.hidden = false;
+  location.replace(ir.href);
+} else {
+  t.textContent = 'Este link não vale. Copie de novo no programa do computador.';
+}
+</script>
+</html>
